@@ -332,9 +332,9 @@ a.row:hover{background:#f4faf7;padding-left:8px;padding-right:8px;border-radius:
   }
   .accident-review-page .outcome-form > .newbtn {
     display: flex !important;
-    position: sticky !important;
-    bottom: calc(76px + env(safe-area-inset-bottom)) !important;
-    z-index: 35 !important;
+    position: static !important;
+    bottom: auto !important;
+    z-index: auto !important;
     width: 100% !important;
     min-height: 52px !important;
     align-items: center !important;
