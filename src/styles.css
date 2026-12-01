@@ -409,3 +409,20 @@ a.row:hover{background:#f4faf7;padding-left:8px;padding-right:8px;border-radius:
 
 
 .meeting-recommendation-panel{border:1px solid var(--border,#d7dee8);border-radius:14px;padding:16px;margin:14px 0 18px;background:var(--surface,#fff);display:grid;gap:12px}.meeting-recommendation-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.meeting-recommendation-heading h4{margin:3px 0 0;font-size:1.05rem}.recommendation-status{font-size:.78rem;font-weight:700;border-radius:999px;padding:5px 9px;background:#fff2d7;color:#875400}.recommendation-status.complete{background:#e5f6ec;color:#17643b}.meeting-recommendation-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.meeting-recommendation-grid>div{background:var(--surface-secondary,#f6f8fb);border-radius:10px;padding:11px;display:grid;gap:5px}.meeting-recommendation-grid span,.meeting-recommendation-detail b{font-size:.78rem;color:var(--muted,#667085)}.meeting-recommendation-grid b{font-size:.95rem}.meeting-recommendation-detail{border-top:1px solid var(--border,#e4e7ec);padding-top:10px}.meeting-recommendation-detail p{margin:5px 0 0;white-space:pre-wrap;line-height:1.5}@media(max-width:640px){.meeting-recommendation-grid{grid-template-columns:1fr}.meeting-recommendation-heading{align-items:flex-start;flex-direction:column}}
+
+/* Expandable manager task workspace */
+.globaltask-expanded{background:#fbfdfc;border:1px solid #dce9e3;border-radius:12px;padding:14px;margin:10px 0;box-shadow:0 5px 18px rgba(26,72,56,.05)}
+.globaltask-expanded>div:first-child{min-width:0}
+.globaltask-expanded>button,.globaltask-expanded>a{min-height:38px}
+.task-workspace{grid-column:1/-1;width:100%;box-sizing:border-box;margin-top:10px;padding:16px;border:1px solid #dce9e3;border-radius:12px;background:#fff;display:grid;gap:12px}
+.task-workspace h3{font-size:16px;margin:0;color:#174b40}
+.task-workspace h4{font-size:13px;margin:5px 0 0;color:#27483e}
+.task-workspace-context{background:#f5f9f7;border:1px solid #e4eee8;border-radius:10px;padding:12px}
+.task-workspace-context p{font-size:12px;line-height:1.55;margin:4px 0;color:#52665d;overflow-wrap:anywhere}
+.task-workspace label{display:grid;gap:6px;font-size:12px;font-weight:650;color:#31483e}
+.task-workspace select,.task-workspace input,.task-workspace textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:11px;border:1px solid #d8e5de;border-radius:9px;background:#fff;color:#253e35;min-height:43px}
+.task-workspace textarea{min-height:105px;resize:vertical}
+.task-workspace .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.task-completed-summary{grid-column:1/-1;background:#f3faf6;border:1px solid #d7e9df;border-radius:10px;padding:12px;margin-top:8px;font-size:12px;line-height:1.55}
+.task-completed-summary p{margin:6px 0}
+@media(max-width:800px){.globaltask-expanded{grid-template-columns:minmax(0,1fr);gap:9px}.globaltask-expanded .task-assignee-select,.globaltask-expanded>button,.globaltask-expanded>a{grid-column:1/-1;width:100%}.task-workspace{padding:12px}.task-workspace .form-grid{grid-template-columns:1fr}}
