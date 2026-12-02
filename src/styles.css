@@ -476,3 +476,11 @@ a.row:hover{background:#f4faf7;padding-left:8px;padding-right:8px;border-radius:
 .management-outcome-grid label.outcome-notes{grid-column:1/-1!important}
 .management-outcome-save{display:flex!important;width:100%!important;height:44px!important;min-height:44px!important;margin:17px 0 0!important;padding:0 18px!important;justify-content:center!important;align-items:center!important;border:0!important;border-radius:9px!important;font-family:inherit!important;font-size:11px!important;font-weight:700!important;letter-spacing:.1px!important;box-shadow:0 2px 5px rgba(19,91,75,.12)!important}
 @media(max-width:650px){.management-outcome-card{padding:16px!important}.management-outcome-grid{grid-template-columns:minmax(0,1fr)!important;gap:13px!important}.management-outcome-grid label.outcome-notes{grid-column:1!important}}
+
+
+/* Clear accident identity on every task card */
+.task-case-context{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-top:9px;min-height:30px}
+.task-case-ref{display:inline-flex;align-items:center;padding:5px 9px;border-radius:7px;background:#e8f3ef;color:#145b4b;font-size:12px;font-weight:800;letter-spacing:.35px;line-height:1.2}
+.task-driver-name{color:var(--ink,#173c32);font-size:15px;font-weight:750;line-height:1.35}
+.task-case-category{color:var(--muted,#64748b);font-size:12px;font-weight:500;line-height:1.35}
+@media(max-width:600px){.task-case-context{gap:6px 9px}.task-case-ref{font-size:11px}.task-driver-name{font-size:14px}}
