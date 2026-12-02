@@ -460,3 +460,19 @@ a.row:hover{background:#f4faf7;padding-left:8px;padding-right:8px;border-radius:
 .management-outcome-grid .outcome-field textarea{min-height:108px;resize:vertical;line-height:1.5}
 .management-outcome-save{display:flex!important;width:100%;min-height:48px;justify-content:center;align-items:center;margin-top:17px;padding:12px 18px;font-size:14px;font-weight:700}
 @media(max-width:650px){.management-outcome-card{padding:15px!important}.management-outcome-grid{grid-template-columns:1fr;gap:13px}.management-outcome-grid .outcome-notes{grid-column:auto}.management-outcome-heading{margin-bottom:14px}}
+
+
+/* Final management outcome: align precisely with the app's rounded, compact UI */
+.management-outcome-card{font-family:inherit!important;border-radius:14px!important;padding:20px 22px!important;background:#fff!important;border:1px solid var(--line,#dce7e1)!important;box-shadow:0 2px 8px rgba(25,55,43,.035)!important}
+.management-outcome-heading{display:block!important;margin:0 0 18px!important}
+.management-outcome-heading h3{font-family:inherit!important;font-size:13px!important;font-weight:700!important;line-height:1.4!important;color:var(--ink,#183c32)!important;margin:0!important}
+.management-outcome-heading p{font-family:inherit!important;font-size:10px!important;line-height:1.5!important;color:var(--muted,#718078)!important;margin:5px 0 0 26px!important}
+.management-outcome-grid{display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(230px,.8fr)!important;gap:15px 20px!important;align-items:start!important;width:100%!important}
+.management-outcome-grid label.outcome-field{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:7px!important;width:100%!important;min-width:0!important;margin:0!important;font-family:inherit!important;font-size:10px!important;font-weight:700!important;line-height:1.4!important;color:#52665c!important}
+.management-outcome-grid label.outcome-field select,.management-outcome-grid label.outcome-field input,.management-outcome-grid label.outcome-field textarea{appearance:auto!important;display:block!important;position:static!important;float:none!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;margin:0!important;padding:10px 12px!important;border:1px solid #dce6e0!important;border-radius:9px!important;background:#fbfdfc!important;color:#263d33!important;font-family:inherit!important;font-size:11px!important;font-weight:400!important;line-height:1.45!important;box-shadow:none!important;outline:none!important}
+.management-outcome-grid label.outcome-field select,.management-outcome-grid label.outcome-field input{height:42px!important;min-height:42px!important}
+.management-outcome-grid label.outcome-field textarea{height:auto!important;min-height:100px!important;resize:vertical!important}
+.management-outcome-grid label.outcome-field select:focus,.management-outcome-grid label.outcome-field input:focus,.management-outcome-grid label.outcome-field textarea:focus{border-color:#4c9a83!important;background:#fff!important;box-shadow:0 0 0 3px rgba(39,129,109,.10)!important}
+.management-outcome-grid label.outcome-notes{grid-column:1/-1!important}
+.management-outcome-save{display:flex!important;width:100%!important;height:44px!important;min-height:44px!important;margin:17px 0 0!important;padding:0 18px!important;justify-content:center!important;align-items:center!important;border:0!important;border-radius:9px!important;font-family:inherit!important;font-size:11px!important;font-weight:700!important;letter-spacing:.1px!important;box-shadow:0 2px 5px rgba(19,91,75,.12)!important}
+@media(max-width:650px){.management-outcome-card{padding:16px!important}.management-outcome-grid{grid-template-columns:minmax(0,1fr)!important;gap:13px!important}.management-outcome-grid label.outcome-notes{grid-column:1!important}}
