@@ -445,3 +445,18 @@ a.row:hover{background:#f4faf7;padding-left:8px;padding-right:8px;border-radius:
 
 /* Accident register management decision colour coding */
 .decision-pill{display:inline-flex;align-items:center;max-width:220px;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:700;line-height:1.35;white-space:normal;border:1px solid transparent}.decision-red{background:#fee2e2;color:#991b1b;border-color:#fecaca}.decision-orange{background:#ffedd5;color:#9a3412;border-color:#fed7aa}.decision-amber{background:#fef3c7;color:#92400e;border-color:#fde68a}.decision-blue{background:#dbeafe;color:#1e40af;border-color:#bfdbfe}.decision-teal{background:#ccfbf1;color:#115e59;border-color:#99f6e4}.decision-purple{background:#f3e8ff;color:#6b21a8;border-color:#e9d5ff}.decision-green{background:#dcfce7;color:#166534;border-color:#bbf7d0}.decision-slate{background:#f1f5f9;color:#475569;border-color:#e2e8f0}.decision-neutral{background:#eef2f0;color:#46534d;border-color:#dce5df}
+
+
+/* Clear, responsive final management outcome editor */
+.management-outcome-card{margin-bottom:16px!important;border:1px solid #a9cfc0!important;background:#f8fbf9!important;padding:20px!important}
+.management-outcome-heading{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px}
+.management-outcome-heading h3{display:flex;align-items:center;gap:9px;margin:0;color:#173f35;font-size:15px}
+.management-outcome-heading p{margin:6px 0 0 26px;color:#718078;font-size:11px;line-height:1.5}
+.management-outcome-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(220px,.65fr);gap:16px 20px;align-items:start}
+.management-outcome-grid .outcome-field{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:0;color:#34483e;font-size:11px;font-weight:700}
+.management-outcome-grid .outcome-field select,.management-outcome-grid .outcome-field input,.management-outcome-grid .outcome-field textarea{display:block;width:100%;max-width:none;min-width:0;box-sizing:border-box;border:1px solid #d5e2db;border-radius:9px;background:#fff;color:#263b32;padding:10px 12px;font:inherit;font-size:13px;font-weight:400;outline:none;min-height:43px}
+.management-outcome-grid .outcome-field select:focus,.management-outcome-grid .outcome-field input:focus,.management-outcome-grid .outcome-field textarea:focus{border-color:#27816d;box-shadow:0 0 0 3px #27816d1a}
+.management-outcome-grid .outcome-notes{grid-column:1/-1}
+.management-outcome-grid .outcome-field textarea{min-height:108px;resize:vertical;line-height:1.5}
+.management-outcome-save{display:flex!important;width:100%;min-height:48px;justify-content:center;align-items:center;margin-top:17px;padding:12px 18px;font-size:14px;font-weight:700}
+@media(max-width:650px){.management-outcome-card{padding:15px!important}.management-outcome-grid{grid-template-columns:1fr;gap:13px}.management-outcome-grid .outcome-notes{grid-column:auto}.management-outcome-heading{margin-bottom:14px}}
