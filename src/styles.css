@@ -484,3 +484,24 @@ a.row:hover{background:#f4faf7;padding-left:8px;padding-right:8px;border-radius:
 .task-driver-name{color:var(--ink,#173c32);font-size:15px;font-weight:750;line-height:1.35}
 .task-case-category{color:var(--muted,#64748b);font-size:12px;font-weight:500;line-height:1.35}
 @media(max-width:600px){.task-case-context{gap:6px 9px}.task-case-ref{font-size:11px}.task-driver-name{font-size:14px}}
+
+/* Dashboard workflow-based accident pipeline */
+.pipeline-management{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:12px}
+.pipeline-management>div{min-width:0;min-height:94px;display:flex;flex-direction:column;gap:5px;border:1px solid #e4ebe7}
+.pipeline-management>div small{font-size:9px;font-weight:700;color:#52645b}
+.pipeline-management>div b{font-size:25px;line-height:1.1;color:#183f36}
+.pipeline-management>div span{font-size:8px;line-height:1.35;color:#65756d}
+.pipeline-management .stage-reported{background:#edf4f8}
+.pipeline-management .stage-evidence{background:#edf0fb}
+.pipeline-management .stage-investigation{background:#fff2d9}
+.pipeline-management .stage-review{background:#fcebdc}
+.pipeline-management .stage-action{background:#eaf3eb}
+.pipeline-management .stage-closed{background:#dff0e5}
+.pipeline-workstreams{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px;padding-top:15px;border-top:1px solid var(--line)}
+.pipeline-workstreams h4{font-size:10px;margin:0 0 9px;color:#34483e}
+.pipeline-mini-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pipeline-mini-grid>div{background:#f5f8f6;border:1px solid #e8eeea;border-radius:8px;padding:8px;min-width:0}
+.pipeline-mini-grid small{display:block;font-size:8px;line-height:1.3;color:#75847c;min-height:21px}
+.pipeline-mini-grid b{display:block;font-size:16px;color:#24473b;margin-top:3px}
+@media(max-width:900px){.pipeline-management{grid-template-columns:repeat(3,minmax(0,1fr))}.pipeline-workstreams{grid-template-columns:1fr}}
+@media(max-width:520px){.pipeline-management{grid-template-columns:repeat(2,minmax(0,1fr))}.pipeline-mini-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
