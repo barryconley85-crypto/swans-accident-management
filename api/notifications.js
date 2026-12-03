@@ -128,9 +128,6 @@ async function sendPushTest(req, res, db) {
 }
 async function sendPushToEmails(db, recipients, title, body, caseId) {
   const emails = Array.from(new Set((recipients || []).map(x => String(x || "").trim().toLowerCase()).filter(Boolean)));
-  if (!emails.length) return;
-  // Match by both the app user record and the email stored with the registered device.
-  // This keeps push delivery working even if an appUsers profile is missing or stale.
   const users = await db.collection("appUsers").get();
   const uids = new Set(users.docs.filter(d => emails.includes(String(d.data().email || "").trim().toLowerCase()) && d.data().status !== "Disabled").map(d => d.id));
   const tokens = await db.collection("pushTokens").where("enabled", "==", true).get();
@@ -139,18 +136,31 @@ async function sendPushToEmails(db, recipients, title, body, caseId) {
     const deviceUid = String(d.data().uid || "");
     return emails.includes(deviceEmail) || uids.has(deviceUid);
   });
+  const result = { recipients: emails, enabledDevices: tokens.size, matchedDevices: targets.length, sent: 0, failed: 0, errors: [] };
   if (!targets.length) {
-    console.warn("No enabled push device matched notification recipients", { recipientCount: emails.length });
-    return;
+    console.warn("Push delivery found no matching enabled device", { recipientCount: emails.length, enabledDevices: tokens.size });
+    return result;
   }
   await Promise.all(targets.map(async d => {
     try {
-      await getMessaging(adminApp()).send({ token: d.data().token, notification: { title, body }, webpush: { fcmOptions: { link: "https://accidents.swansapps.co.uk/accidents/" + encodeURIComponent(caseId) } } });
+      await getMessaging(adminApp()).send({
+        token: d.data().token,
+        notification: { title, body },
+        webpush: {
+          headers: { Urgency: "high" },
+          notification: { title, body, icon: "/Swans%20AMS.png", badge: "/Swans%20AMS.png", tag: "swans-accident-" + String(caseId || "update") },
+          fcmOptions: { link: "https://accidents.swansapps.co.uk/accidents/" + encodeURIComponent(caseId) }
+        }
+      });
+      result.sent++;
     } catch (error) {
+      result.failed++;
+      result.errors.push(String(error.code || error.message || error));
+      console.error("Push notification send failed", { code: error.code, message: error.message });
       if (["messaging/registration-token-not-registered", "messaging/invalid-registration-token"].includes(error.code)) await d.ref.delete();
-      else console.error("Push notification failed", error);
     }
   }));
+  return result;
 }
 async function notifyEvent(req, res, db) {
   const authHeader = req.headers.authorization || "";
@@ -298,10 +308,11 @@ async function notifyEvent(req, res, db) {
   try {
     await logAttempt(db, eventKey, { type: eventType, caseId: caseId, actor: actor.uid, recipients: to, status: "attempted" });
     const providerId = await sendEmail(to, subject, message, eventKey, input._driverEmailHtml);
-    try { await sendPushToEmails(db, to, subject, message.slice(0, 180), caseId); }
-    catch (pushError) { console.error("Push notification fan-out failed", pushError); }
-    await eventRef.set({ type: eventType, caseId: caseId, actor: actor.uid, recipients: to, subject: subject, status: "sent", providerId: providerId, sentAt: FieldValue.serverTimestamp() }, { merge: true });
-    return res.status(200).json({ ok: true, sent: true });
+    let pushResult = { recipients: to, enabledDevices: 0, matchedDevices: 0, sent: 0, failed: 0, errors: [] };
+    try { pushResult = await sendPushToEmails(db, to, subject, message.slice(0, 180), caseId); }
+    catch (pushError) { console.error("Push notification fan-out failed", pushError); pushResult.failed++; pushResult.errors.push(String(pushError.message || pushError)); }
+    await eventRef.set({ type: eventType, caseId: caseId, actor: actor.uid, recipients: to, subject: subject, status: "sent", providerId: providerId, push: pushResult, sentAt: FieldValue.serverTimestamp() }, { merge: true });
+    return res.status(200).json({ ok: true, sent: true, push: { enabledDevices: pushResult.enabledDevices, matchedDevices: pushResult.matchedDevices, sent: pushResult.sent, failed: pushResult.failed } });
   } catch (error) {
     await eventRef.set({ type: eventType, caseId: caseId, actor: actor.uid, recipients: to, subject: subject, status: "failed", error: String(error.message || error), failedAt: FieldValue.serverTimestamp() }, { merge: true });
     return res.status(502).json({ error: "Notification failed", detail: String(error.message || error) });
