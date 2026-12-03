@@ -312,7 +312,7 @@ async function notifyEvent(req, res, db) {
     try { pushResult = await sendPushToEmails(db, to, subject, message.slice(0, 180), caseId); }
     catch (pushError) { console.error("Push notification fan-out failed", pushError); pushResult.failed++; pushResult.errors.push(String(pushError.message || pushError)); }
     await eventRef.set({ type: eventType, caseId: caseId, actor: actor.uid, recipients: to, subject: subject, status: "sent", providerId: providerId, push: pushResult, sentAt: FieldValue.serverTimestamp() }, { merge: true });
-    return res.status(200).json({ ok: true, sent: true, push: { enabledDevices: pushResult.enabledDevices, matchedDevices: pushResult.matchedDevices, sent: pushResult.sent, failed: pushResult.failed } });
+    return res.status(200).json({ ok: true, sent: true, push: { enabledDevices: pushResult.enabledDevices, matchedDevices: pushResult.matchedDevices, sent: pushResult.sent, failed: pushResult.failed, errors: pushResult.errors } });
   } catch (error) {
     await eventRef.set({ type: eventType, caseId: caseId, actor: actor.uid, recipients: to, subject: subject, status: "failed", error: String(error.message || error), failedAt: FieldValue.serverTimestamp() }, { merge: true });
     return res.status(502).json({ error: "Notification failed", detail: String(error.message || error) });
