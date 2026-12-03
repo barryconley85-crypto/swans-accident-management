@@ -313,6 +313,8 @@ async function checkDeadlines(res, db) {
     try {
       await logAttempt(db, eventKey, { type: kind, caseId, taskId: taskId || null, recipients, status: "attempted" });
       const providerId = await sendEmail(recipients, subject, message, eventKey);
+      try { await sendPushToEmails(db, recipients, subject, message.slice(0, 180), caseId); }
+      catch (pushError) { console.error("Deadline push notification failed", pushError); }
       await eventRef.set({ type: kind, caseId, taskId: taskId || null, recipients, subject, status: "sent", providerId, sentAt: FieldValue.serverTimestamp() }, { merge: true });
       sent++;
     } catch (error) {
