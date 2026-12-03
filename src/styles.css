@@ -702,3 +702,6 @@ a.row:hover{background:#f4faf7;padding-left:8px;padding-right:8px;border-radius:
   background:color-mix(in srgb,var(--task-owner-color) 18%,#fff);
   outline:1px solid color-mix(in srgb,var(--task-owner-color) 38%,transparent);
 }
+
+.push-sidebar-btn{display:none}
+@media(max-width:750px){.app .push-sidebar-btn{display:inline-flex!important;align-items:center;justify-content:center;width:calc(100% - 24px);margin:14px 12px 8px;min-height:42px;border:0;border-radius:9px;background:var(--teal);color:#fff;font-size:12px;font-weight:800;cursor:pointer}}
