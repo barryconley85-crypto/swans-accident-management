@@ -126,7 +126,7 @@ async function sendPushTest(req, res, db) {
   }));
   return res.status(200).json({ ok: true, sent: results.filter(Boolean).length });
 }
-async function sendPushToEmails(db, recipients, title, body, caseId) {
+async function sendPushToEmails(db, recipients, title, body, caseId, eventType) {
   const emails = Array.from(new Set((recipients || []).map(x => String(x || "").trim().toLowerCase()).filter(Boolean)));
   const users = await db.collection("appUsers").get();
   const uids = new Set(users.docs.filter(d => emails.includes(String(d.data().email || "").trim().toLowerCase()) && d.data().status !== "Disabled").map(d => d.id));
@@ -148,8 +148,9 @@ async function sendPushToEmails(db, recipients, title, body, caseId) {
         notification: { title, body },
         webpush: {
           headers: { Urgency: "high" },
-          notification: { title, body, icon: "/Swans%20AMS.png", badge: "/Swans%20AMS.png", tag: "swans-accident-" + String(caseId || "update") },
-          fcmOptions: { link: "https://accidents.swansapps.co.uk/accidents/" + encodeURIComponent(caseId) }
+          notification: { title, body, icon: "/Swans%20AMS.png", badge: "/Swans%20AMS.png", tag: "swans-" + String(eventType || "update") + "-" + String(caseId || "update") + "-" + Date.now() },
+          data: { url: "https://accidents.swansapps.co.uk/accidents/" + encodeURIComponent(caseId || ""), caseId: String(caseId || ""), eventType: String(eventType || "update") },
+          fcmOptions: { link: "https://accidents.swansapps.co.uk/accidents/" + encodeURIComponent(caseId || "") }
         }
       });
       result.sent++;
@@ -309,7 +310,18 @@ async function notifyEvent(req, res, db) {
     await logAttempt(db, eventKey, { type: eventType, caseId: caseId, actor: actor.uid, recipients: to, status: "attempted" });
     const providerId = await sendEmail(to, subject, message, eventKey, input._driverEmailHtml);
     let pushResult = { recipients: to, enabledDevices: 0, matchedDevices: 0, sent: 0, failed: 0, errors: [] };
-    try { pushResult = await sendPushToEmails(db, to, subject, message.slice(0, 180), caseId); }
+    try {
+      const ref = accident.ref || caseId;
+      const taskTitle = String(input.taskTitle || "Accident task");
+      const pushBody = eventType === "new_accident"
+        ? "New accident logged: " + ref + " · " + (accident.driver || "Driver not recorded") + " · " + (accident.vehicle || "Vehicle not recorded")
+        : eventType === "task_assigned"
+          ? "Task allocated: " + taskTitle + " · " + ref + " · " + (accident.driver || "Driver not recorded")
+          : eventType === "fnol_acknowledged"
+            ? "FNOL acknowledged: " + ref + " · " + (accident.driver || "Driver not recorded")
+            : "Insurance form required: " + ref + " · " + (accident.driver || "Driver not recorded");
+      pushResult = await sendPushToEmails(db, to, subject, pushBody, caseId, eventType);
+    }
     catch (pushError) { console.error("Push notification fan-out failed", pushError); pushResult.failed++; pushResult.errors.push(String(pushError.message || pushError)); }
     await eventRef.set({ type: eventType, caseId: caseId, actor: actor.uid, recipients: to, subject: subject, status: "sent", providerId: providerId, push: pushResult, sentAt: FieldValue.serverTimestamp() }, { merge: true });
     return res.status(200).json({ ok: true, sent: true, push: { enabledDevices: pushResult.enabledDevices, matchedDevices: pushResult.matchedDevices, sent: pushResult.sent, failed: pushResult.failed, errors: pushResult.errors } });
@@ -332,7 +344,7 @@ async function checkDeadlines(res, db) {
     try {
       await logAttempt(db, eventKey, { type: kind, caseId, taskId: taskId || null, recipients, status: "attempted" });
       const providerId = await sendEmail(recipients, subject, message, eventKey);
-      try { await sendPushToEmails(db, recipients, subject, message.slice(0, 180), caseId); }
+      try { await sendPushToEmails(db, recipients, subject, message.replace(/\\s+/g, " ").slice(0, 170), caseId, kind); }
       catch (pushError) { console.error("Deadline push notification failed", pushError); }
       await eventRef.set({ type: kind, caseId, taskId: taskId || null, recipients, subject, status: "sent", providerId, sentAt: FieldValue.serverTimestamp() }, { merge: true });
       sent++;
