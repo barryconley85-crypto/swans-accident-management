@@ -77,6 +77,24 @@ async function verifyPushActor(req) {
   if (!token) throw new Error("Authentication required");
   return await getAuth(adminApp()).verifyIdToken(token);
 }
+async function getPushStatus(req, res, db) {
+  let actor;
+  try { actor = await verifyPushActor(req); } catch (_) { return res.status(401).json({ error: "Valid sign-in required" }); }
+  const snap = await db.collection("pushTokens").where("uid", "==", actor.uid).where("enabled", "==", true).get();
+  return res.status(200).json({ ok: true, enabled: !snap.empty });
+}
+async function setPushEnabled(req, res, db, enabled) {
+  let actor;
+  try { actor = await verifyPushActor(req); } catch (_) { return res.status(401).json({ error: "Valid sign-in required" }); }
+  const token = String((req.body || {}).token || "").trim();
+  if (token.length < 50 || token.length > 8192) return res.status(400).json({ error: "Invalid device token" });
+  const tokenId = createHash("sha256").update(token).digest("hex");
+  const ref = db.collection("pushTokens").doc(tokenId);
+  const snap = await ref.get();
+  if (!snap.exists || snap.data().uid !== actor.uid) return res.status(404).json({ error: "This device is not registered to your account." });
+  await ref.set({ enabled: enabled, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  return res.status(200).json({ ok: true, enabled: enabled });
+}
 async function registerPushToken(req, res, db) {
   let actor;
   try { actor = await verifyPushActor(req); }
@@ -134,6 +152,8 @@ async function notifyEvent(req, res, db) {
   try { actor = await getAuth(adminApp()).verifyIdToken(token); }
   catch (_) { return res.status(401).json({ error: "Invalid authentication token" }); }
   const input = req.body || {};
+  if (input.action === "push_status") return await getPushStatus(req, res, db);
+  if (input.action === "disable_push") return await setPushEnabled(req, res, db, false);
   if (input.action === "register_push") return await registerPushToken(req, res, db);
   if (input.action === "test_push") return await sendPushTest(req, res, db);
   const eventType = input.type;
