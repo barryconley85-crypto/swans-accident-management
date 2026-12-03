@@ -1,6 +1,8 @@
 import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getMessaging } from "firebase-admin/messaging";
+import { createHash } from "node:crypto";
 
 function adminApp() {
   if (getApps().length) return getApps()[0];
@@ -69,6 +71,61 @@ async function logAttempt(db, eventKey, details) {
     ...details, attemptedAt: FieldValue.serverTimestamp(), status: details.status || "attempted"
   }, { merge: true });
 }
+async function verifyPushActor(req) {
+  const authHeader = req.headers.authorization || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+  if (!token) throw new Error("Authentication required");
+  return await getAuth(adminApp()).verifyIdToken(token);
+}
+async function registerPushToken(req, res, db) {
+  let actor;
+  try { actor = await verifyPushActor(req); }
+  catch (_) { return res.status(401).json({ error: "Valid sign-in required" }); }
+  const token = String((req.body || {}).token || "").trim();
+  if (token.length < 50 || token.length > 8192) return res.status(400).json({ error: "Invalid device token" });
+  const tokenId = createHash("sha256").update(token).digest("hex");
+  await db.collection("pushTokens").doc(tokenId).set({
+    uid: actor.uid, email: String(actor.email || "").toLowerCase(), token,
+    platform: "web", enabled: true, updatedAt: FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp()
+  }, { merge: true });
+  return res.status(200).json({ ok: true, registered: true });
+}
+async function sendPushTest(req, res, db) {
+  let actor;
+  try { actor = await verifyPushActor(req); }
+  catch (_) { return res.status(401).json({ error: "Valid sign-in required" }); }
+  const snap = await db.collection("pushTokens").where("uid", "==", actor.uid).where("enabled", "==", true).get();
+  if (snap.empty) return res.status(404).json({ error: "No registered device found. Enable notifications first." });
+  const results = await Promise.all(snap.docs.map(async d => {
+    try {
+      await getMessaging(adminApp()).send({ token: d.data().token, notification: { title: "Swans Accident Management", body: "Push notifications are working on this device." }, webpush: { fcmOptions: { link: "https://accidents.swansapps.co.uk/" } } });
+      return true;
+    } catch (error) {
+      if (["messaging/registration-token-not-registered", "messaging/invalid-registration-token"].includes(error.code)) await d.ref.delete();
+      throw error;
+    }
+  }));
+  return res.status(200).json({ ok: true, sent: results.filter(Boolean).length });
+}
+async function sendPushToEmails(db, recipients, title, body, caseId) {
+  const emails = Array.from(new Set((recipients || []).map(x => String(x || "").trim().toLowerCase()).filter(Boolean)));
+  if (!emails.length) return;
+  const users = await db.collection("appUsers").get();
+  const uids = new Set(users.docs.filter(d => emails.includes(String(d.data().email || "").trim().toLowerCase()) && d.data().status !== "Disabled").map(d => d.id));
+  if (!uids.size) return;
+  const tokens = await db.collection("pushTokens").where("enabled", "==", true).get();
+  const targets = tokens.docs.filter(d => uids.has(String(d.data().uid || "")));
+  if (!targets.length) return;
+  await Promise.all(targets.map(async d => {
+    try {
+      await getMessaging(adminApp()).send({ token: d.data().token, notification: { title, body }, webpush: { fcmOptions: { link: "https://accidents.swansapps.co.uk/accidents/" + encodeURIComponent(caseId) } } });
+    } catch (error) {
+      if (["messaging/registration-token-not-registered", "messaging/invalid-registration-token"].includes(error.code)) await d.ref.delete();
+      else console.error("Push notification failed", error);
+    }
+  }));
+}
 async function notifyEvent(req, res, db) {
   const authHeader = req.headers.authorization || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
@@ -77,6 +134,8 @@ async function notifyEvent(req, res, db) {
   try { actor = await getAuth(adminApp()).verifyIdToken(token); }
   catch (_) { return res.status(401).json({ error: "Invalid authentication token" }); }
   const input = req.body || {};
+  if (input.action === "register_push") return await registerPushToken(req, res, db);
+  if (input.action === "test_push") return await sendPushTest(req, res, db);
   const eventType = input.type;
   const caseId = String(input.caseId || "");
   const eventKey = String(input.eventKey || "");
@@ -211,6 +270,8 @@ async function notifyEvent(req, res, db) {
   try {
     await logAttempt(db, eventKey, { type: eventType, caseId: caseId, actor: actor.uid, recipients: to, status: "attempted" });
     const providerId = await sendEmail(to, subject, message, eventKey, input._driverEmailHtml);
+    try { await sendPushToEmails(db, to, subject, message.slice(0, 180), caseId); }
+    catch (pushError) { console.error("Push notification fan-out failed", pushError); }
     await eventRef.set({ type: eventType, caseId: caseId, actor: actor.uid, recipients: to, subject: subject, status: "sent", providerId: providerId, sentAt: FieldValue.serverTimestamp() }, { merge: true });
     return res.status(200).json({ ok: true, sent: true });
   } catch (error) {
