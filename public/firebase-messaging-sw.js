@@ -17,7 +17,8 @@ messaging.onBackgroundMessage((payload) => {
     body: payload.notification?.body || "You have a new update.",
     icon: "/Swans%20AMS.png",
     badge: "/Swans%20AMS.png",
-    data: { url: payload.fcmOptions?.link || payload.data?.url || "/" }
+    data: { url: payload.data?.url || payload.fcmOptions?.link || "/" },
+    tag: (payload.data?.eventType || "update") + "-" + (payload.data?.caseId || Date.now())
   };
   self.registration.showNotification(title, options);
 });
