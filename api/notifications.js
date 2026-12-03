@@ -129,12 +129,20 @@ async function sendPushTest(req, res, db) {
 async function sendPushToEmails(db, recipients, title, body, caseId) {
   const emails = Array.from(new Set((recipients || []).map(x => String(x || "").trim().toLowerCase()).filter(Boolean)));
   if (!emails.length) return;
+  // Match by both the app user record and the email stored with the registered device.
+  // This keeps push delivery working even if an appUsers profile is missing or stale.
   const users = await db.collection("appUsers").get();
   const uids = new Set(users.docs.filter(d => emails.includes(String(d.data().email || "").trim().toLowerCase()) && d.data().status !== "Disabled").map(d => d.id));
-  if (!uids.size) return;
   const tokens = await db.collection("pushTokens").where("enabled", "==", true).get();
-  const targets = tokens.docs.filter(d => uids.has(String(d.data().uid || "")));
-  if (!targets.length) return;
+  const targets = tokens.docs.filter(d => {
+    const deviceEmail = String(d.data().email || "").trim().toLowerCase();
+    const deviceUid = String(d.data().uid || "");
+    return emails.includes(deviceEmail) || uids.has(deviceUid);
+  });
+  if (!targets.length) {
+    console.warn("No enabled push device matched notification recipients", { recipientCount: emails.length });
+    return;
+  }
   await Promise.all(targets.map(async d => {
     try {
       await getMessaging(adminApp()).send({ token: d.data().token, notification: { title, body }, webpush: { fcmOptions: { link: "https://accidents.swansapps.co.uk/accidents/" + encodeURIComponent(caseId) } } });
