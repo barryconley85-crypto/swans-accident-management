@@ -802,3 +802,9 @@ a.row:hover{background:#f4faf7;padding-left:8px;padding-right:8px;border-radius:
 .meeting-outcomes-v2 .outcome-manage-action{display:inline-flex;align-items:center;gap:7px;background:#285b43!important;border:1px solid #285b43!important;color:#fff!important;padding:9px 13px!important;border-radius:8px!important;font-size:10px!important;font-weight:800!important;text-decoration:none!important}
 .meeting-outcomes-v2 .outcome-manage-action:hover{background:#1d4734!important;box-shadow:0 3px 9px rgba(27,71,51,.18)}
 @media(max-width:700px){.meeting-outcomes-v2 .outcome-footer-actions{width:100%;flex-direction:column;align-items:stretch}.meeting-outcomes-v2 .outcome-footer-actions>*{justify-content:center}}
+
+.meeting-outcomes-v2 .outcome-head-right{display:flex;align-items:flex-end;gap:10px;flex-direction:column;min-width:150px}
+.meeting-outcomes-v2 .outcome-manager-chip-wrap{display:flex;align-items:flex-end;flex-direction:column;gap:3px}
+.meeting-outcomes-v2 .outcome-manager-chip-wrap>small{font-size:8px!important;font-weight:800!important;letter-spacing:.09em!important;text-transform:uppercase!important;color:#829188!important}
+.meeting-outcomes-v2 .outcome-manager-chip{margin:0!important;font-size:10px!important;padding:5px 9px!important}
+@media(max-width:700px){.meeting-outcomes-v2 .outcome-head-right{width:100%;align-items:flex-start;flex-direction:row;justify-content:space-between;flex-wrap:wrap}.meeting-outcomes-v2 .outcome-manager-chip-wrap{align-items:flex-start}}
