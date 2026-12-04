@@ -705,3 +705,20 @@ a.row:hover{background:#f4faf7;padding-left:8px;padding-right:8px;border-radius:
 
 .push-sidebar-btn{display:none}
 @media(max-width:750px){.app .push-sidebar-btn{display:inline-flex!important;align-items:center;justify-content:center;width:calc(100% - 24px);margin:14px 12px 8px;min-height:42px;border:0;border-radius:9px;background:var(--teal);color:#fff;font-size:12px;font-weight:800;cursor:pointer}}
+
+/* Clear action lifecycle states */
+.badge.completed,.badge.action-completed,.task-state.done{background:#e2f2e8!important;color:#17643b!important;border:1px solid #b9dfc7!important;font-weight:800}
+.badge.closed,.task-state.closed{background:#e2f2e8!important;color:#17643b!important;border:1px solid #b9dfc7!important}
+.badge.in-progress,.badge.further-action-required,.task-state.active{background:#fff2d8!important;color:#895500!important;border:1px solid #f0d49b!important;font-weight:800}
+.badge.pending,.badge.awaiting-allocation,.task-state.pending{background:#fff2d8!important;color:#895500!important;border:1px solid #f0d49b!important}
+.badge.overdue,.task-state.overdue{background:#fde8e7!important;color:#a52b26!important;border:1px solid #efc0bd!important;font-weight:800}
+.task-row.done,.taskrow.done{opacity:1!important}
+.task-centre-item.task-completed{background:#f5fbf7;border-left:3px solid #32865a}
+.task-centre-item.task-overdue{background:#fff8f7;border-left:3px solid #c74740}
+.task-centre-item.task-in-progress{border-left:3px solid #d39a31}
+.meeting-outcomes-toolbar .task-metric{cursor:pointer;text-align:left;border:1px solid #e0e8e3;background:#fff;color:#3b4b43}
+.meeting-outcomes-toolbar .task-metric.selected{outline:2px solid #8cae9d;background:#f2f8f4}
+.management-action-tallies{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.management-action-tallies button{border:1px solid #dce6e0;background:#fff;color:#56675e;border-radius:8px;padding:7px 10px;font-size:9px;cursor:pointer}
+.management-action-tallies button b{font-size:14px;color:#263c31;margin-right:3px}
+.management-action-tallies button.selected{background:#eef6f0;border-color:#8eb49b;color:#245d3b}
