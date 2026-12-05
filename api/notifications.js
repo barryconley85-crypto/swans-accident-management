@@ -131,7 +131,12 @@ async function sendPushToEmails(db, recipients, title, body, caseId, eventType) 
   const users = await db.collection("appUsers").get();
   const uids = new Set(users.docs.filter(d => emails.includes(String(d.data().email || "").trim().toLowerCase()) && d.data().status !== "Disabled").map(d => d.id));
   const tokens = await db.collection("pushTokens").where("enabled", "==", true).get();
+  // New-accident alerts are operational broadcasts to every enabled staff
+  // device. Do not silently drop a phone because its Firebase Auth email and
+  // appUsers email differ or an old profile has not been normalised.
+  const broadcastToEnabledDevices = eventType === "new_accident";
   const targets = tokens.docs.filter(d => {
+    if (broadcastToEnabledDevices) return true;
     const deviceEmail = String(d.data().email || "").trim().toLowerCase();
     const deviceUid = String(d.data().uid || "");
     return emails.includes(deviceEmail) || uids.has(deviceUid);
@@ -184,7 +189,9 @@ async function notifyEvent(req, res, db) {
   const eventRef = db.collection("notificationEvents").doc(eventKey);
   const prior = await eventRef.get();
   const priorData = prior.exists ? prior.data() : {};
-  if (priorData.status === "sent") return res.status(200).json({ ok: true, duplicate: true, push: priorData.push || null });
+  if (priorData.status === "sent" && (eventType !== "new_accident" || Number(priorData.push && priorData.push.sent) > 0)) {
+    return res.status(200).json({ ok: true, duplicate: true, push: priorData.push || null });
+  }
   const caseSnap = await db.collection("accidentCases").doc(caseId).get();
   if (!caseSnap.exists) return res.status(404).json({ error: "Accident case not found" });
   const accident = caseSnap.data();
@@ -337,7 +344,10 @@ async function notifyEvent(req, res, db) {
   }
 
   // Email is attempted separately. Its failure is recorded but cannot undo push delivery.
-  try {
+  if (priorData.emailStatus === "sent" || (priorData.status === "sent" && priorData.providerId)) {
+    emailSent = true;
+    providerId = priorData.providerId || "previously_sent";
+  } else try {
     providerId = await sendEmail(to, subject, message, eventKey, input._driverEmailHtml);
     emailSent = true;
   } catch (error) {
