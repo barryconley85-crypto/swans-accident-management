@@ -183,7 +183,8 @@ async function notifyEvent(req, res, db) {
   }
   const eventRef = db.collection("notificationEvents").doc(eventKey);
   const prior = await eventRef.get();
-  if (prior.exists && prior.data().status === "sent") return res.status(200).json({ ok: true, duplicate: true });
+  const priorData = prior.exists ? prior.data() : {};
+  if (priorData.status === "sent") return res.status(200).json({ ok: true, duplicate: true, push: priorData.push || null });
   const caseSnap = await db.collection("accidentCases").doc(caseId).get();
   if (!caseSnap.exists) return res.status(404).json({ error: "Accident case not found" });
   const accident = caseSnap.data();
@@ -306,10 +307,15 @@ async function notifyEvent(req, res, db) {
     subject = "Accident task assigned to " + assignee + ": " + (accident.ref || caseId);
     message = "An accident management task has been assigned.\n\nAccident: " + (accident.ref || caseId) + "\nTask: " + (task.title || task.type || "Task") + "\nAssigned to: " + assignee + "\nStatus: " + (task.status || "Pending") + "\nDue: " + (task.dueAt || "Not specified") + "\nAssigned by: " + (actor.email || actor.uid);
   }
-  try {
-    await logAttempt(db, eventKey, { type: eventType, caseId: caseId, actor: actor.uid, recipients: to, status: "attempted" });
-    const providerId = await sendEmail(to, subject, message, eventKey, input._driverEmailHtml);
-    let pushResult = { recipients: to, enabledDevices: 0, matchedDevices: 0, sent: 0, failed: 0, errors: [] };
+  let pushResult = priorData.push || { recipients: to, enabledDevices: 0, matchedDevices: 0, sent: 0, failed: 0, errors: [] };
+  let emailSent = false;
+  let providerId = null;
+  let emailError = null;
+  await logAttempt(db, eventKey, { type: eventType, caseId: caseId, actor: actor.uid, recipients: to, status: "attempted" });
+
+  // Push delivery must never depend on the email provider. In particular, a mailer
+  // outage must not suppress an urgent new-accident alert to a registered phone.
+  if (!(Number(pushResult.sent) > 0)) {
     try {
       const ref = accident.ref || caseId;
       const taskTitle = String(input.taskTitle || "Accident task");
@@ -321,14 +327,39 @@ async function notifyEvent(req, res, db) {
             ? "FNOL acknowledged: " + ref + " · " + (accident.driver || "Driver not recorded")
             : "Insurance form required: " + ref + " · " + (accident.driver || "Driver not recorded");
       pushResult = await sendPushToEmails(db, to, subject, pushBody, caseId, eventType);
+    } catch (pushError) {
+      console.error("Push notification fan-out failed", pushError);
+      pushResult.failed = Number(pushResult.failed || 0) + 1;
+      pushResult.errors = (pushResult.errors || []).concat(String(pushError.message || pushError));
     }
-    catch (pushError) { console.error("Push notification fan-out failed", pushError); pushResult.failed++; pushResult.errors.push(String(pushError.message || pushError)); }
-    await eventRef.set({ type: eventType, caseId: caseId, actor: actor.uid, recipients: to, subject: subject, status: "sent", providerId: providerId, push: pushResult, sentAt: FieldValue.serverTimestamp() }, { merge: true });
-    return res.status(200).json({ ok: true, sent: true, push: { enabledDevices: pushResult.enabledDevices, matchedDevices: pushResult.matchedDevices, sent: pushResult.sent, failed: pushResult.failed, errors: pushResult.errors } });
-  } catch (error) {
-    await eventRef.set({ type: eventType, caseId: caseId, actor: actor.uid, recipients: to, subject: subject, status: "failed", error: String(error.message || error), failedAt: FieldValue.serverTimestamp() }, { merge: true });
-    return res.status(502).json({ error: "Notification failed", detail: String(error.message || error) });
+  } else {
+    console.info("Push already delivered for notification event, not sending a duplicate", { eventKey, sent: pushResult.sent });
   }
+
+  // Email is attempted separately. Its failure is recorded but cannot undo push delivery.
+  try {
+    providerId = await sendEmail(to, subject, message, eventKey, input._driverEmailHtml);
+    emailSent = true;
+  } catch (error) {
+    emailError = String(error.message || error);
+    console.error("Notification email delivery failed independently of push", { eventKey, eventType, error: emailError });
+  }
+
+  const pushSent = Number(pushResult.sent || 0) > 0;
+  const pushStatus = pushSent ? "sent" : Number(pushResult.matchedDevices || 0) === 0 ? "no_matching_devices" : "failed";
+  const eventStatus = emailSent ? "sent" : "failed";
+  await eventRef.set({
+    type: eventType, caseId: caseId, actor: actor.uid, recipients: to, subject: subject,
+    status: eventStatus, emailStatus: emailSent ? "sent" : "failed", emailError: emailError,
+    providerId: providerId, push: pushResult, pushStatus: pushStatus,
+    sentAt: emailSent ? FieldValue.serverTimestamp() : null,
+    failedAt: emailSent ? null : FieldValue.serverTimestamp()
+  }, { merge: true });
+
+  return res.status(200).json({
+    ok: true, sent: emailSent, emailSent: emailSent, emailError: emailError,
+    push: { status: pushStatus, enabledDevices: pushResult.enabledDevices, matchedDevices: pushResult.matchedDevices, sent: pushResult.sent, failed: pushResult.failed, errors: pushResult.errors }
+  });
 }
 async function checkDeadlines(res, db) {
   const cases = await db.collection("accidentCases").get();
