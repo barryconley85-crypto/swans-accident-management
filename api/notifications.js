@@ -59,10 +59,21 @@ async function sendEmail(to, subject, text, eventKey, htmlOverride) {
   }
   return body.id || (body.duplicate ? "duplicate" : "accepted");
 }
+async function filterEmailRecipients(db, recipients) {
+  const requested = Array.from(new Set((recipients || []).map(function (email) {
+    return String(email || "").trim().toLowerCase();
+  }).filter(Boolean)));
+  if (!requested.length) return [];
+  const users = await db.collection("appUsers").get();
+  const optedOut = new Set(users.docs.map(function (d) { return d.data(); }).filter(function (u) {
+    return u.email && u.emailNotifications === false;
+  }).map(function (u) { return String(u.email).trim().toLowerCase(); }));
+  return requested.filter(function (email) { return !optedOut.has(email); });
+}
 async function staffEmails(db) {
   const users = await db.collection("appUsers").get();
   const active = users.docs.map(function (d) { return d.data(); }).filter(function (u) {
-    return u.email && u.status !== "Disabled" && u.status !== "Invite pending";
+    return u.email && u.status !== "Disabled" && u.status !== "Invite pending" && u.emailNotifications !== false;
   }).map(function (u) { return String(u.email).trim().toLowerCase(); });
   return Array.from(new Set(active.concat(csvEmails(process.env.ACCIDENT_ALERT_TO)).filter(Boolean)));
 }
@@ -343,15 +354,22 @@ async function notifyEvent(req, res, db) {
     console.info("Push already delivered for notification event, not sending a duplicate", { eventKey, sent: pushResult.sent });
   }
 
-  // Email is attempted separately. Its failure is recorded but cannot undo push delivery.
+  // Email preferences are applied independently of push delivery.
+  const emailTo = await filterEmailRecipients(db, to);
+  let emailSkipped = emailTo.length === 0;
   if (priorData.emailStatus === "sent" || (priorData.status === "sent" && priorData.providerId)) {
     emailSent = true;
     providerId = priorData.providerId || "previously_sent";
+    emailSkipped = false;
+  } else if (emailSkipped) {
+    emailSent = true;
+    providerId = null;
   } else try {
-    providerId = await sendEmail(to, subject, message, eventKey, input._driverEmailHtml);
+    providerId = await sendEmail(emailTo, subject, message, eventKey, input._driverEmailHtml);
     emailSent = true;
   } catch (error) {
     emailError = String(error.message || error);
+    emailSent = false;
     console.error("Notification email delivery failed independently of push", { eventKey, eventType, error: emailError });
   }
 
@@ -360,7 +378,7 @@ async function notifyEvent(req, res, db) {
   const eventStatus = emailSent ? "sent" : "failed";
   await eventRef.set({
     type: eventType, caseId: caseId, actor: actor.uid, recipients: to, subject: subject,
-    status: eventStatus, emailStatus: emailSent ? "sent" : "failed", emailError: emailError,
+    status: eventStatus, emailStatus: emailSkipped ? "skipped" : emailSent ? "sent" : "failed", emailRecipients: emailTo, emailError: emailError,
     providerId: providerId, push: pushResult, pushStatus: pushStatus,
     sentAt: emailSent ? FieldValue.serverTimestamp() : null,
     failedAt: emailSent ? null : FieldValue.serverTimestamp()
@@ -384,10 +402,11 @@ async function checkDeadlines(res, db) {
     const recipients = everyone;
     try {
       await logAttempt(db, eventKey, { type: kind, caseId, taskId: taskId || null, recipients, status: "attempted" });
-      const providerId = await sendEmail(recipients, subject, message, eventKey);
+      const emailRecipients = await filterEmailRecipients(db, recipients);
+      const providerId = emailRecipients.length ? await sendEmail(emailRecipients, subject, message, eventKey) : null;
       try { await sendPushToEmails(db, recipients, subject, message.replace(/\\s+/g, " ").slice(0, 170), caseId, kind); }
       catch (pushError) { console.error("Deadline push notification failed", pushError); }
-      await eventRef.set({ type: kind, caseId, taskId: taskId || null, recipients, subject, status: "sent", providerId, sentAt: FieldValue.serverTimestamp() }, { merge: true });
+      await eventRef.set({ type: kind, caseId, taskId: taskId || null, recipients, emailRecipients, emailStatus: emailRecipients.length ? "sent" : "skipped", subject, status: "sent", providerId, sentAt: FieldValue.serverTimestamp() }, { merge: true });
       sent++;
     } catch (error) {
       await eventRef.set({ type: kind, caseId, taskId: taskId || null, recipients, status: "failed", error: String(error.message || error), failedAt: FieldValue.serverTimestamp() }, { merge: true });
@@ -452,6 +471,7 @@ async function checkDeadlines(res, db) {
         return String(u.name || "").trim().toLowerCase() === assignee.trim().toLowerCase() && u.email && u.status !== "Disabled";
       }).map(function (u) { return String(u.email).trim().toLowerCase(); });
       const recipients = Array.from(new Set(everyone.concat(assignedTo)));
+      const emailRecipients = await filterEmailRecipients(db, recipients);
       const subject = overdue ? "OVERDUE accident task: " + ref
         : unacknowledged ? "ACTION REQUIRED — unacknowledged task due soon: " + ref
         : "Accident task deadline approaching: " + ref;
@@ -465,8 +485,8 @@ async function checkDeadlines(res, db) {
         + "\nPlease update the task or close the case once all required work is complete.";
       try {
         await logAttempt(db, eventKey, { type: kind, caseId, taskId: task.id, recipients, status: "attempted" });
-        const providerId = await sendEmail(recipients, subject, message, eventKey);
-        await eventRef.set({ type: kind, caseId, taskId: task.id, recipients, subject, status: "sent", providerId, sentAt: FieldValue.serverTimestamp() }, { merge: true });
+        const providerId = emailRecipients.length ? await sendEmail(emailRecipients, subject, message, eventKey) : null;
+        await eventRef.set({ type: kind, caseId, taskId: task.id, recipients, emailRecipients, emailStatus: emailRecipients.length ? "sent" : "skipped", subject, status: "sent", providerId, sentAt: FieldValue.serverTimestamp() }, { merge: true });
         sent++;
       } catch (error) {
         await eventRef.set({ type: kind, caseId, taskId: task.id, recipients, status: "failed", error: String(error.message || error), failedAt: FieldValue.serverTimestamp() }, { merge: true });
