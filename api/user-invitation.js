@@ -53,7 +53,7 @@ export default async function handler(req, res) {
     }
 
     const eventKey = "user-invitation:" + email;
-    const actionUrl = "https://accidents.swansapps.co.uk/";
+    
     createdUser = await auth.createUser({ email, displayName: name, emailVerified: false, disabled: false });
     await db.collection("appUsers").doc(createdUser.uid).set({
       id: createdUser.uid, name, email, role: "Administrator", status: "Invite pending",
@@ -61,7 +61,7 @@ export default async function handler(req, res) {
     });
     profileCreated = true;
 
-    const link = await auth.generatePasswordResetLink(email, { url: actionUrl, handleCodeInApp: false });
+    const link = await auth.generatePasswordResetLink(email);
     const subject = "Your Swans Travel Accident Management invitation";
     const text = "Hello " + name + ",\n\nYou have been invited to Swans Travel Accident Management. Use the link below to set your password and activate your sign-in:\n\n" + link + "\n\nIf you were not expecting this invitation, please contact Swans Travel.\n\nSwans Travel";
     const html = '<!doctype html><html><body style="margin:0;padding:28px 12px;background:#eef3f1;font-family:Arial,Helvetica,sans-serif;color:#183b35;">'
